@@ -1,4 +1,5 @@
 import init, { Player } from './vnengine_web.js'
+import { createMixer } from './audio.js'
 import { background, directions, reveal } from './background.js'
 
 const byId = id => document.getElementById(id)
@@ -11,10 +12,7 @@ const status = byId('status')
 const save = byId('save')
 const load = byId('load')
 const urls = new Map()
-const music = new Audio()
-const voice = new Audio()
-music.loop = true
-let game, config, key, current, song, layout
+let game, config, key, current, mixer, layout
 let backdrop
 let persistent = '[{},[]]'
 
@@ -39,26 +37,6 @@ function asset(dir, name, suffixes = ['']) {
 
 function picture(name) {
     return asset(config.image_dir, name, ['', '.png', '.jpg', '.webp', '.jpeg'])
-}
-
-function play(audio, track, dir = config.audio_dir) {
-    audio.pause()
-    const url = asset(dir, track)
-    if (!url) return
-    audio.src = url
-    audio.play().catch(error => {
-        if (error.name !== 'AbortError') status.textContent = error.message
-    })
-}
-
-function effect(command) {
-    if (command.PlaySfx) {
-        const sound = new Audio()
-        sound.volume = Math.max(0, Math.min(1, command.PlaySfx.volume))
-        play(sound, command.PlaySfx.track)
-    }
-    if (command.PlayVoice) play(voice, command.PlayVoice.track, config.voice_dir)
-    if (command === 'StopVoice') voice.pause()
 }
 
 function button(parent, text, action) {
@@ -344,10 +322,6 @@ function revealText(dt) {
 
 function render(transition, newLine, restored) {
     const view = JSON.parse(game.view())
-    if (song !== view.music) {
-        song = view.music
-        play(music, song)
-    }
     backdrop.change(picture(view.background), transition)
     drawLighting(view.lighting)
     drawSprites()
@@ -401,12 +375,12 @@ function dispatch(event, restored = false) {
         if (steps >= 4096) throw Error('Too many consecutive effects')
         const scene = event.Effect.Scene
         if (scene?.layer === 'Background') transition = scene.transition
-        effect(event.Effect)
+        mixer.effect(event.Effect)
         event = JSON.parse(game.act('next',0,''))
     }
     if (event) current = event
     const track = event?.Blocking?.Say?.voice
-    if (track) play(voice, track, config.voice_dir)
+    if (track) mixer.voice(track)
     render(transition, !!event, restored)
     const updated = game.persistent()
     if (updated !== persistent) {
@@ -418,15 +392,15 @@ function dispatch(event, restored = false) {
 
 function act(action = 'next', index = 0, value = '') {
     status.textContent = ''
-    if (action !== 'hud') voice.pause()
+    if (action !== 'hud') mixer.stopVoice()
     dispatch(JSON.parse(game.act(action,index,value)))
 }
 
 function start(slot) {
-    voice.pause()
-    song = undefined
-    backdrop.change('', 'Cut')
     game.load(slot?.snapshot, persistent)
+    mixer ??= createMixer(game, config, asset, message => { status.textContent = message })
+    mixer.reset()
+    backdrop.change('', 'Cut')
     if (slot) dispatch(slot.event, true)
     else act()
 }

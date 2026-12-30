@@ -87,10 +87,22 @@ impl Player {
         json!(vnengine_core::richtext::parse_rich_text(text)).to_string()
     }
 
+    pub fn audio_state(&self) -> String {
+        json!({
+            "music": self.runtime.music,
+            "layers": self.runtime.music_layers,
+            "channels": self.runtime.channels,
+        })
+        .to_string()
+    }
+
+    pub fn channel_ended(&mut self, name: &str) {
+        self.runtime.channel_advance(name);
+    }
+
     pub fn view(&self) -> String {
         json!({
             "screens": self.runtime.screens,
-            "music": self.runtime.music,
             "background": self.runtime.scene.background,
             "lighting": [self.runtime.scene.ambient, self.runtime.scene.lights],
         })

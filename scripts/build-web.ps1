@@ -8,7 +8,7 @@ try {
     if ($LASTEXITCODE) { throw "wasm-bindgen failed" }
     cargo run --locked -p vnengine-pack -- --project $Project --output build/player/game.vnpkg
     if ($LASTEXITCODE) { throw "Project packaging failed" }
-    Copy-Item web/index.html,web/player.js,web/background.js -Destination build/player
+    Copy-Item web/index.html,web/player.js,web/background.js,web/audio.js -Destination build/player
 } finally {
     Pop-Location
 }

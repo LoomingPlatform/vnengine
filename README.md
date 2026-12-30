@@ -38,7 +38,10 @@ The HTML player supports rich dialogue and choices, basic screen controls,
 sprites, music, SFX and voice in browser-supported formats. Dialogue appears
 at the project's `text_speed` in characters per second. Tap once to reveal
 the rest of a line and again to advance. Set `text_speed = 0` for instant text.
-The player omits native GPU effects, advanced audio mixing and plugin execution. Games requiring
+Web Audio mixes music layers, fades, queued channels, filters and stereo
+reverb. Voice playback automatically lowers the music. Loading a save
+restarts active tracks and restores the pending queues and channel settings.
+The player omits native GPU effects and plugin execution. Games requiring
 plugin side effects may behave differently.
 
 ## Project Structure
