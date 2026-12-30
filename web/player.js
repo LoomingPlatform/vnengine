@@ -1,4 +1,5 @@
 import init, { Player } from './vnengine_web.js'
+import { background } from './background.js'
 
 const byId = id => document.getElementById(id)
 const stage = byId('stage')
@@ -14,6 +15,7 @@ const music = new Audio()
 const voice = new Audio()
 music.loop = true
 let game, config, key, current, song, layout
+let backdrop
 let persistent = '[{},[]]'
 
 function asset(dir, name, suffixes = ['']) {
@@ -127,14 +129,13 @@ function drawScreen(screen, screenIndex) {
     })
 }
 
-function render() {
+function render(transition) {
     const view = JSON.parse(game.view())
     if (song !== view.music) {
         song = view.music
         play(music, song)
     }
-    const bg = picture(view.background)
-    stage.style.backgroundImage = bg ? 'url(' + bg + ')' : ''
+    backdrop.change(picture(view.background), transition)
     drawSprites()
     screens.replaceChildren()
     view.screens.forEach(drawScreen)
@@ -169,15 +170,18 @@ function render() {
 }
 
 function dispatch(event) {
+    let transition
     for (let steps = 0; event?.Effect; steps++) {
         if (steps >= 4096) throw Error('Too many consecutive effects')
+        const scene = event.Effect.Scene
+        if (scene?.layer === 'Background') transition = scene.transition
         effect(event.Effect)
         event = JSON.parse(game.act('next',0,''))
     }
     if (event) current = event
     const track = event?.Blocking?.Say?.voice
     if (track) play(voice, track, config.voice_dir)
-    render()
+    render(transition)
     const updated = game.persistent()
     if (updated !== persistent) {
         persistent = updated
@@ -195,6 +199,7 @@ function act(action = 'next', index = 0, value = '') {
 function start(slot) {
     voice.pause()
     song = undefined
+    backdrop.change('', 'Cut')
     game.load(slot?.snapshot, persistent)
     if (slot) dispatch(slot.event)
     else act()
@@ -229,7 +234,9 @@ document.onkeydown = e => {
 let previous
 function frame(now) {
     if (current && !document.hidden) {
-        const event = game.tick(Math.min(.1,(now - (previous ?? now))/1000))
+        const dt = Math.min(.1,(now - (previous ?? now))/1000)
+        backdrop.tick(dt)
+        const event = game.tick(dt)
         if (event) dispatch(JSON.parse(event))
         drawSprites()
     }
@@ -243,6 +250,7 @@ async function boot() {
     if (!response.ok) throw Error('game.vnpkg HTTP ' + response.status)
     game = new Player(new Uint8Array(await response.arrayBuffer()))
     config = JSON.parse(game.config())
+    backdrop = background(byId('background'), config)
     document.title = config.title
     key = 'vnengine:' + location.pathname + ':' + config.title
     const ratio = config.width / config.height
