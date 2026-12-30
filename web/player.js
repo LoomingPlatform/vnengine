@@ -254,6 +254,7 @@ function drawScreen(screen, screenIndex) {
             el.style[node.kind === 'Box' ? 'background' : 'color'] = color
             screens.append(el)
         }
+        if (node.rich && node.text) richText(el, node.text)
         Object.assign(el.style, {left:percent(x), top:percent(y),
             width:w ? percent(w) : 'auto', height:h ? percent(h) : 'auto'})
     })
@@ -282,7 +283,66 @@ function drawLighting([ambient, lights]) {
     }
 }
 
-function render(transition) {
+const segmenter = Intl.Segmenter && new Intl.Segmenter()
+let typing
+
+function richText(parent, text, animate = false) {
+    parent.replaceChildren()
+    const runs = []
+    for (const part of JSON.parse(game.rich_text(text))) {
+        const span = document.createElement('span')
+        if (part.bold) span.style.fontWeight = 'bold'
+        if (part.italic) span.style.fontStyle = 'italic'
+        const decorations = []
+        if (part.underline) decorations.push('underline')
+        if (part.strikethrough) decorations.push('line-through')
+        span.style.textDecorationLine = decorations.join(' ')
+        if (part.color) {
+            const [r,g,b,a] = part.color
+            span.style.color = `rgba(${255*r},${255*g},${255*b},${a})`
+        }
+        if (part.size > 0) span.style.fontSize = part.size * 100 / config.width + 'cqw'
+        parent.append(span)
+        if (!animate) {
+            span.textContent = part.text
+            continue
+        }
+        // Reserve the entire line so wrapping stays stable while typing.
+        const visible = document.createTextNode('')
+        const rest = document.createElement('span')
+        rest.style.visibility = 'hidden'
+        rest.textContent = part.text
+        span.append(visible, rest)
+        const chars = segmenter ? segmenter.segment(part.text) : part.text
+        const lengths = Array.from(chars, c => (c.segment ?? c).length)
+        runs.push({visible, rest, lengths, text:part.text, position:0, offset:0})
+    }
+    if (runs.length) typing = {runs, index:0, budget:0}
+}
+
+function revealText(dt) {
+    if (!typing) return
+    typing.budget += reducedMotion.matches ? Infinity : dt * config.text_speed
+    while (typing.budget >= 1) {
+        const run = typing.runs[typing.index]
+        while (typing.budget >= 1 && run.position < run.lengths.length) {
+            run.offset += run.lengths[run.position++]
+            typing.budget--
+        }
+        run.visible.data = run.text.slice(0,run.offset)
+        if (run.offset < run.text.length) {
+            run.rest.textContent = run.text.slice(run.offset)
+            break
+        }
+        run.rest.remove()
+        if (++typing.index === typing.runs.length) {
+            typing = null
+            break
+        }
+    }
+}
+
+function render(transition, newLine, restored) {
     const view = JSON.parse(game.view())
     if (song !== view.music) {
         song = view.music
@@ -294,19 +354,31 @@ function render(transition) {
     screens.replaceChildren()
     view.screens.forEach(drawScreen)
     options.replaceChildren()
-    dialog.replaceChildren()
     const line = current.Blocking?.Say ?? current.Blocking?.Narrate
-    if (line) {
+    if (newLine) {
+        typing = null
+        dialog.replaceChildren()
+        dialog.scrollTop = 0
+    }
+    if (line && newLine) {
         if (line.speaker) {
             const speaker = document.createElement('strong')
-            speaker.textContent = line.speaker
+            richText(speaker, line.speaker)
             dialog.append(speaker)
         }
-        dialog.append(line.text.replace(/\{\/?(?:b|i|u|color|size)(?:=[^}]*)?\}/g, ''))
+        const body = document.createElement('span')
+        dialog.append(body)
+        richText(body, line.text, !restored && !reducedMotion.matches && config.text_speed > 0)
     }
     const prompt = current.Menu?.prompt ?? current.Input?.prompt ?? current.Confirm?.message
-    if (prompt) options.append(prompt)
-    current.Menu?.choices.forEach((text,i) => button(options, text, () => act('menu',i)))
+    if (prompt) {
+        const label = document.createElement('span')
+        richText(label, prompt)
+        options.append(label)
+    }
+    current.Menu?.choices.forEach((text,i) => {
+        richText(button(options, '', () => act('menu',i)), text)
+    })
     if (current.Confirm) {
         button(options, 'Yes', () => act('confirm',1))
         button(options, 'No', () => act('confirm',0))
@@ -323,7 +395,7 @@ function render(transition) {
     save.disabled = !!current.Blocking?.Pause || current === 'Finished'
 }
 
-function dispatch(event) {
+function dispatch(event, restored = false) {
     let transition
     for (let steps = 0; event?.Effect; steps++) {
         if (steps >= 4096) throw Error('Too many consecutive effects')
@@ -335,7 +407,7 @@ function dispatch(event) {
     if (event) current = event
     const track = event?.Blocking?.Say?.voice
     if (track) play(voice, track, config.voice_dir)
-    render(transition)
+    render(transition, !!event, restored)
     const updated = game.persistent()
     if (updated !== persistent) {
         persistent = updated
@@ -355,7 +427,7 @@ function start(slot) {
     song = undefined
     backdrop.change('', 'Cut')
     game.load(slot?.snapshot, persistent)
-    if (slot) dispatch(slot.event)
+    if (slot) dispatch(slot.event, true)
     else act()
 }
 
@@ -377,7 +449,10 @@ save.onclick = () => {
     } catch (error) { status.textContent = 'Cannot save: ' + error }
 }
 load.onclick = resume
-stage.onclick = () => { if (current?.Blocking) act() }
+stage.onclick = () => {
+    if (typing) revealText(Infinity)
+    else if (current?.Blocking) act()
+}
 document.onkeydown = e => {
     if (e.target === document.body && ['Enter',' '].includes(e.key)) {
         e.preventDefault()
@@ -390,6 +465,7 @@ function frame(now) {
     if (current && !document.hidden) {
         const dt = Math.min(.1,(now - (previous ?? now))/1000)
         backdrop.tick(dt)
+        revealText(dt)
         const event = game.tick(dt)
         if (event) dispatch(JSON.parse(event))
         drawSprites()

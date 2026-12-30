@@ -83,6 +83,10 @@ impl Player {
             .map(|event: RuntimeEvent| json!(event).to_string())
     }
 
+    pub fn rich_text(&self, text: &str) -> String {
+        json!(vnengine_core::richtext::parse_rich_text(text)).to_string()
+    }
+
     pub fn view(&self) -> String {
         json!({
             "screens": self.runtime.screens,

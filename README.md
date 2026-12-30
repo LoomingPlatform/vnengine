@@ -34,9 +34,11 @@ Wasm. The player downloads the entire deflated `game.vnpkg` at startup.
 Save stores one slot in this browser per origin, page path and project title.
 Continue restores it after a reload.
 
-The HTML player supports dialogue, choices, basic screen controls, sprites,
-music, SFX and voice in browser-supported formats. It omits native GPU effects,
-advanced audio mixing, rich text styling and plugin execution. Games requiring
+The HTML player supports rich dialogue and choices, basic screen controls,
+sprites, music, SFX and voice in browser-supported formats. Dialogue appears
+at the project's `text_speed` in characters per second. Tap once to reveal
+the rest of a line and again to advance. Set `text_speed = 0` for instant text.
+The player omits native GPU effects, advanced audio mixing and plugin execution. Games requiring
 plugin side effects may behave differently.
 
 ## Project Structure
