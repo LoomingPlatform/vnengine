@@ -1,4 +1,4 @@
-const directions = { Left: [-1,0], Right: [1,0], Up: [0,-1], Down: [0,1] }
+export const directions = { Left: [-1,0], Right: [1,0], Up: [0,-1], Down: [0,1] }
 
 // Both inputs are already cropped to the stage. Draw only while a transition runs.
 function paint(ctx, old, next, kind, params, t, pixels) {
@@ -53,7 +53,7 @@ function paint(ctx, old, next, kind, params, t, pixels) {
     ctx.restore()
 }
 
-function reveal(ctx, kind, params, t, w, h) {
+export function reveal(ctx, kind, params, t, w, h) {
     ctx.beginPath()
     if (kind === 'Iris') {
         if (params.inward) ctx.rect(0, 0, w, h)

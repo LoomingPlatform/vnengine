@@ -1,5 +1,5 @@
 import init, { Player } from './vnengine_web.js'
-import { background } from './background.js'
+import { background, directions, reveal } from './background.js'
 
 const byId = id => document.getElementById(id)
 const stage = byId('stage')
@@ -76,31 +76,161 @@ const percent = n => n * 100 + '%'
 const anchors = {Left:.2, CenterLeft:.35, Center:.5, CenterRight:.65, Right:.8,
     OffscreenLeft:-.25, OffscreenRight:1.25}
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const maskedImages = new WeakMap()
+
+function spriteEffect(animation, exiting) {
+    const fx = { x:0, y:0, alpha:1, zoom:1 }
+    if (reducedMotion.matches) {
+        if (exiting) fx.alpha = 0
+        return fx
+    }
+    // A cut can still carry an ATL on-hide track. Its own opacity applies.
+    if (!animation?.duration) return fx
+    const progress = Math.min(1, animation.elapsed / animation.duration)
+    const visible = exiting ? 1-progress : progress
+    const [kind, params] = Object.entries(animation.transition)[0]
+    if (kind === 'Slide' || kind === 'Push') {
+        const [dx,dy] = directions[params.direction]
+        fx.x = dx*(1-visible)
+        fx.y = dy*(1-visible)
+    } else if (['Blinds','Iris','Squares','Pixelate'].includes(kind)) {
+        fx.mask = { kind, params, visible }
+    } else {
+        fx.alpha = visible
+        if (kind === 'Zoom') fx.zoom = .5 + .5*visible
+    }
+    return fx
+}
+
+function spriteLayer(parent, index, url, mask) {
+    let node = parent.children[index]
+    const tag = mask ? 'canvas' : 'img'
+    if (node?.localName !== tag) {
+        const replacement = document.createElement(tag)
+        if (node) node.replaceWith(replacement)
+        else parent.append(replacement)
+        node = replacement
+    }
+    if (!mask) {
+        if (url && node.src !== url) node.src = url
+        return node
+    }
+
+    let image = maskedImages.get(node)
+    if (!image || image.src !== url) {
+        image = new Image()
+        maskedImages.set(node, image)
+        image.src = url
+    }
+    node.hidden = !image.naturalWidth
+    if (node.hidden) return node
+    const {kind, params, visible} = mask
+    const pixelated = kind === 'Pixelate'
+    const block = pixelated ? 1 + Math.round(47*(1-visible)) : 1
+    const width = Math.ceil(image.naturalWidth/block)
+    const height = Math.ceil(image.naturalHeight/block)
+    if (node.width !== width) node.width = width
+    if (node.height !== height) node.height = height
+    node.style.aspectRatio = image.naturalWidth + '/' + image.naturalHeight
+    node.style.imageRendering = pixelated ? 'pixelated' : 'auto'
+    const ctx = node.getContext('2d')
+    ctx.clearRect(0,0,width,height)
+    ctx.save()
+    if (!pixelated) reveal(ctx, kind, params, visible, width, height)
+    ctx.drawImage(image, 0, 0, width, height)
+    ctx.restore()
+    return node
+}
+
+const planes = new Map()
+let lastCamera
+
+function createPlanes() {
+    for (const [name, id, depth] of JSON.parse(game.planes())) {
+        const element = document.createElement('div')
+        element.dataset.layer = name
+        art.append(element)
+        planes.set(name, {element, id, depth})
+    }
+}
+
+function movePlane(element, depth, camera) {
+    const zoom = 1 + (camera.zoom - 1)*depth
+    // Scale around the stage centre after panning in normalized coordinates.
+    element.style.transform = `scale(${zoom}) translate(${percent(-camera.x*depth)},${percent(-camera.y*depth)})`
+}
+
+function drawCamera() {
+    const data = game.camera(reducedMotion.matches)
+    if (data === lastCamera) return
+    lastCamera = data
+    const camera = JSON.parse(data)
+    // The main backdrop uses BG_PARALLAX in the native renderer.
+    movePlane(byId('background'), .25, camera)
+    for (const {element, depth} of planes.values()) {
+        movePlane(element, depth, camera)
+    }
+}
+
+function drawLayerBackground(parent, bg) {
+    if (!bg) return 0
+    const layers = bg.layers.length ? bg.layers :
+        [{image:bg.image, offset:[0,0], zoom:1, alpha:1}]
+    let index = 0
+    for (const layer of layers) {
+        const url = picture(layer.image)
+        if (!url) continue
+        const img = spriteLayer(parent, index++, url)
+        Object.assign(img.style, {
+            width:'100%', height:'100%', objectFit:'cover',
+            left:percent(layer.offset[0]), top:percent(layer.offset[1]),
+            transformOrigin:'center', transform:`scale(${bg.zoom*layer.zoom})`,
+            opacity:(reducedMotion.matches ? 1 : bg.opacity)*layer.alpha
+        })
+    }
+    return index
+}
+
 function drawSprites() {
+    drawCamera()
     const data = game.sprites()
     if (data === layout) return
     layout = data
-    let index = 0
-    for (const sprite of JSON.parse(data).sort((a,b) => a.z - b.z)) {
+    const {active, exiting, backgrounds} = JSON.parse(data)
+    for (const plane of planes.values()) {
+        plane.count = drawLayerBackground(plane.element, backgrounds[plane.id])
+    }
+    const entries = active.map(sprite => ({sprite}))
+    entries.push(...exiting)
+    for (const entry of entries.sort((a,b) => a.sprite.z - b.sprite.z)) {
+        const sprite = entry.sprite
+        const plane = planes.get(sprite.layer)
+        const leaving = entry.transition !== undefined
+        const fx = spriteEffect(leaving ? entry : sprite.entering, leaving)
+        if (!fx.alpha) continue
         const [x,y] = sprite.position ?? [anchors[sprite.anchor] ?? .5, 1]
         const [ax,ay] = sprite.anchor_frac ?? [.5,1]
         const layers = sprite.layers.length ? sprite.layers :
             [{image:sprite.image, offset:[0,0], zoom:1, alpha:1}]
         for (const layer of layers) {
-            const img = art.children[index++] ?? art.appendChild(new Image())
             const url = picture(layer.image)
-            if (url && img.src !== url) img.src = url
-            img.hidden = !url
+            if (!url) continue
+            const img = spriteLayer(plane.element, plane.count++, url, fx.mask)
+            const zoom = layer.zoom * fx.zoom
             Object.assign(img.style, {
-                height:'100%', left:percent(x + sprite.offset[0] + layer.offset[0]),
-                top:percent(y + sprite.offset[1] + layer.offset[1]),
-                opacity:sprite.opacity * layer.alpha,
+                width:'auto', objectFit:'fill',
+                height:'100%', left:percent(x + sprite.offset[0] + layer.offset[0] + fx.x),
+                top:percent(y + sprite.offset[1] + layer.offset[1] + fx.y),
+                opacity:sprite.opacity * layer.alpha * fx.alpha,
                 transformOrigin:percent(ax) + ' ' + percent(ay),
-                transform:`translate(${percent(-ax)},${percent(-ay)}) rotate(${sprite.rotation}rad) scale(${sprite.scale[0]*layer.zoom},${sprite.scale[1]*layer.zoom})`
+                transform:`translate(${percent(-ax)},${percent(-ay)}) rotate(${sprite.rotation}rad) scale(${sprite.scale[0]*zoom},${sprite.scale[1]*zoom})`
             })
         }
     }
-    while (art.children.length > index) art.lastChild.remove()
+    for (const {element, count} of planes.values()) {
+        while (element.children.length > count) element.lastChild.remove()
+    }
 }
 
 function drawScreen(screen, screenIndex) {
@@ -251,6 +381,7 @@ async function boot() {
     game = new Player(new Uint8Array(await response.arrayBuffer()))
     config = JSON.parse(game.config())
     backdrop = background(byId('background'), config)
+    createPlanes()
     document.title = config.title
     key = 'vnengine:' + location.pathname + ':' + config.title
     const ratio = config.width / config.height

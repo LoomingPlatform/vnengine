@@ -1,5 +1,6 @@
 use serde_json::json;
 use vnengine_core::assets::AssetSource;
+use vnengine_core::model::{parallax, Layer};
 use vnengine_pack::Package;
 use vnengine_runtime::{Runtime, RuntimeEvent};
 use wasm_bindgen::prelude::*;
@@ -91,7 +92,33 @@ impl Player {
         .to_string()
     }
 
+    pub fn planes(&self) -> String {
+        let layers = [
+            Layer::Background,
+            Layer::Midground,
+            Layer::Foreground,
+            Layer::Overlay,
+        ];
+        json!(layers.map(|layer| (layer, layer as u8, parallax(layer)))).to_string()
+    }
+
+    pub fn camera(&self, reduced_motion: bool) -> String {
+        let scene = &self.runtime.scene;
+        if reduced_motion {
+            if let Some(anim) = &scene.camera_anim {
+                return json!(anim.to).to_string();
+            }
+        }
+        json!(scene.camera).to_string()
+    }
+
     pub fn sprites(&self) -> String {
-        json!(self.runtime.scene.sprites).to_string()
+        let scene = &self.runtime.scene;
+        json!({
+            "active": scene.sprites,
+            "exiting": scene.exiting,
+            "backgrounds": scene.layer_bgs,
+        })
+        .to_string()
     }
 }
