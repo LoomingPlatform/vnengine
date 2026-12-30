@@ -5,7 +5,7 @@ A cross-platform visual novel engine written in Rust, inspired by Ren'Py.
 ## Features
 
 - **Custom DSL** (`.vn` files) for writing visual novels with a Ren'Py-like syntax
-- **Cross-platform desktop** rendering via wgpu (Windows, Linux, macOS). Web and mobile are planned targets — see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the roadmap.
+- **Cross-platform desktop** rendering via wgpu (Windows, Linux, macOS) and an experimental WebAssembly player for desktop and mobile browsers.
 - **Text rendering** with glyphon (cosmic-text + wgpu) supporting Unicode and emoji
 - **Audio** engine (BGM, SFX, voice) powered by kira
 - **Save/load** system with multiple slots
@@ -17,6 +17,28 @@ A cross-platform visual novel engine written in Rust, inspired by Ren'Py.
 - **Variables** with a full expression evaluator (arithmetic, comparison, logic)
 - **Gamepad** support via gilrs
 
+## Browser player
+
+From the repository root in PowerShell, with Rust and Python installed, run
+
+```powershell
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+./scripts/build-web.ps1 -Project demo
+python -m http.server 8000 --directory build/player
+```
+
+Open http://localhost:8000/ and tap Start. To publish, serve the contents of
+`build/player` together over HTTP with the `application/wasm` MIME type for
+Wasm. The player downloads the entire deflated `game.vnpkg` at startup.
+Save stores one slot in this browser per origin, page path and project title.
+Continue restores it after a reload.
+
+The HTML player supports dialogue, choices, basic screen controls, sprites,
+music, SFX and voice in browser-supported formats. It omits native GPU effects,
+advanced audio mixing, rich text styling and plugin execution. Games requiring
+plugin side effects may behave differently.
+
 ## Project Structure
 
 ```
@@ -25,6 +47,7 @@ vnengine/
 │   ├── vnengine-core/     # Shared types, config, save/load, scene model
 │   ├── vnengine-script/   # .vn DSL: lexer, parser, AST, VM, linter
 │   ├── vnengine-runtime/  # Headless game state (no OS access)
+│   ├── vnengine-web/      # Browser bindings for the runtime and package reader
 │   ├── vnengine-render/   # wgpu renderer (sprites, backgrounds, text, UI)
 │   ├── vnengine-audio/    # kira audio engine (BGM/SFX/voice)
 │   ├── vnengine-app/      # Main loop, input, scene management, UI

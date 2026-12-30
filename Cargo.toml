@@ -9,6 +9,7 @@ members = [
     "crates/vnengine-app",
     "crates/vnengine-cli",
     "crates/vnengine-pack",
+    "crates/vnengine-web",
     "crates/vnengine-plugins",
     "crates/vnengine-lint-wasm",
 ]

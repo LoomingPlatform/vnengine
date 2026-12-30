@@ -82,8 +82,11 @@ impl Package {
     pub fn open(path: &Path) -> Result<Self> {
         let file =
             File::open(path).with_context(|| format!("failed to open {}", path.display()))?;
-        let mut archive = zip::ZipArchive::new(file)
-            .with_context(|| format!("{} is not a valid archive", path.display()))?;
+        Self::from_reader(file)
+    }
+
+    pub fn from_reader(reader: impl Read + io::Seek) -> Result<Self> {
+        let mut archive = zip::ZipArchive::new(reader).context("invalid package archive")?;
         if archive.len() > MAX_ENTRIES {
             bail!("package has {} entries (max {MAX_ENTRIES})", archive.len());
         }

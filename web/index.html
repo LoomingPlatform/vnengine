@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vnengine</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#10121b; color:white; font:16px system-ui; display:grid; place-content:center; min-height:100dvh }
+main { position:relative; overflow:hidden; background:center/cover; container-type:inline-size; touch-action:manipulation }
+nav { display:flex; gap:8px; align-items:center; padding:4px }
+button,input { font:inherit; border:1px solid #ffffff50; border-radius:6px; padding:.5em .9em }
+button { color:white; background:#25283bea; cursor:pointer }
+button:hover,button:focus-visible { background:#485782 }
+#dialog { position:absolute; inset:auto 0 0; background:#0b0f21ed; padding:2% 5%; font-size:clamp(15px,2.1cqw,30px); max-height:60%; overflow:auto; white-space:pre-wrap }
+strong { display:block; color:#ffc892 }
+#options { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:safe center; align-items:center; gap:8px; overflow:auto; background:#080a1855; padding:8px }
+#options:empty,#dialog:empty { display:none }
+#art img,#screens>* { position:absolute; pointer-events:none }
+#screens button { pointer-events:auto; padding:0; font-size:clamp(11px,1.8cqw,24px) }
+#status { font-size:13px; overflow-wrap:anywhere; max-width:50vw }
+@media (orientation:portrait) {
+  #dialog { max-height:48%; padding:2% }
+  #screens button { min-height:5cqw }
+}
+</style>
+<main id="stage">
+  <div id="art"></div><div id="screens"></div>
+  <div id="dialog"></div><div id="options"></div>
+</main>
+<nav><button id="save" disabled>Save</button><button id="load" disabled>Load</button><span id="status" role="status">Loading…</span></nav>
+<script type="module" src="player.js"></script>
+</html>

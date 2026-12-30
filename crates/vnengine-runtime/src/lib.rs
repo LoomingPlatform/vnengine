@@ -25,7 +25,7 @@ pub struct HistoryEntry {
 }
 
 /// What the host should do after a [`Runtime::step`].
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub enum RuntimeEvent {
     /// A non-blocking side effect the host must apply: audio playback,
     /// transitions, screen shake, CG persistence. Scene-related commands
@@ -70,7 +70,7 @@ struct RollbackSnapshot {
 }
 
 /// Everything needed to resume a game, as stored in a save file.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct RuntimeSnapshot {
     pub vm_state: VmState,
     pub scene: Scene,
