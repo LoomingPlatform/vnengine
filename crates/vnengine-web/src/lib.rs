@@ -1,6 +1,6 @@
 use serde_json::json;
 use vnengine_core::assets::AssetSource;
-use vnengine_core::model::{parallax, Layer};
+use vnengine_core::model::{light_at, parallax, Layer};
 use vnengine_pack::Package;
 use vnengine_runtime::{Runtime, RuntimeEvent};
 use wasm_bindgen::prelude::*;
@@ -88,8 +88,36 @@ impl Player {
             "screens": self.runtime.screens,
             "music": self.runtime.music,
             "background": self.runtime.scene.background,
+            "lighting": [self.runtime.scene.ambient, self.runtime.scene.lights],
         })
         .to_string()
+    }
+
+    /// Two RGBA planes for CSS multiply and color-dodge, sampled in screen space.
+    pub fn light_maps(&self) -> Vec<u8> {
+        const SIZE: usize = 256;
+        let scene = &self.runtime.scene;
+        let mut maps = vec![255; SIZE * SIZE * 8];
+        let (shade, glow) = maps.split_at_mut(SIZE * SIZE * 4);
+        for y in 0..SIZE {
+            for x in 0..SIZE {
+                let light = light_at(
+                    (x as f32 + 0.5) / SIZE as f32,
+                    (y as f32 + 0.5) / SIZE as f32,
+                    &scene.lights,
+                    scene.ambient,
+                );
+                for (channel, value) in light.into_iter().enumerate() {
+                    // Approximate linear texture modulation in the browser's sRGB blend space.
+                    let gain = value.max(0.0).powf(1.0 / 2.2);
+                    let i = (y * SIZE + x) * 4 + channel;
+                    shade[i] = (255.0 * gain.min(1.0)).round() as u8;
+                    // Color-dodge divides by (1 - source).
+                    glow[i] = (255.0 * (1.0 - gain.max(1.0).recip())).round() as u8;
+                }
+            }
+        }
+        maps
     }
 
     pub fn planes(&self) -> String {

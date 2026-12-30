@@ -259,6 +259,29 @@ function drawScreen(screen, screenIndex) {
     })
 }
 
+let lastLighting
+
+function drawLighting([ambient, lights]) {
+    const key = JSON.stringify([ambient, lights])
+    if (key === lastLighting) return
+    lastLighting = key
+    const shade = byId('shade')
+    const glow = byId('glow')
+    shade.hidden = !lights.length && ambient.every(value => value >= 1)
+    glow.hidden = !lights.length && ambient.every(value => value <= 1)
+    if (shade.hidden && glow.hidden) return
+
+    const maps = game.light_maps()
+    const bytes = maps.length / 2
+    const size = Math.sqrt(bytes / 4)
+    for (const [index, canvas] of [shade, glow].entries()) {
+        if (canvas.hidden) continue
+        canvas.width = canvas.height = size
+        const rgba = new Uint8ClampedArray(maps.buffer, maps.byteOffset + index*bytes, bytes)
+        canvas.getContext('2d').putImageData(new ImageData(rgba, size), 0, 0)
+    }
+}
+
 function render(transition) {
     const view = JSON.parse(game.view())
     if (song !== view.music) {
@@ -266,6 +289,7 @@ function render(transition) {
         play(music, song)
     }
     backdrop.change(picture(view.background), transition)
+    drawLighting(view.lighting)
     drawSprites()
     screens.replaceChildren()
     view.screens.forEach(drawScreen)
