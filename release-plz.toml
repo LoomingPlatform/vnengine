@@ -2,23 +2,3 @@
 dependencies_update = true
 pr_labels = ["release"]
 pr_branch_prefix = "release-plz-"
-
-[workspace.changelog]
-header = """# Changelog
-
-All notable changes to vnengine are documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-"""
-commit_parsers = [
-  { message = "^feat", group = "Features" },
-  { message = "^fix", group = "Bug Fixes" },
-  { message = "^perf", group = "Performance" },
-  { message = "^refactor", group = "Refactoring" },
-  { message = "^docs", group = "Documentation" },
-  { message = "^ci", group = "CI/CD" },
-  { message = "^chore", skip = true },
-  { message = "^test", skip = true },
-]
-protect_breaking_commits = true
