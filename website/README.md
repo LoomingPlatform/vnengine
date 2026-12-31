@@ -23,8 +23,13 @@ Then open http://localhost:8000/.
 
 ## Deployment
 
-Upload the contents of `website/` to any static host (GitHub Pages, Netlify,
-Vercel, S3, nginx…). No server-side runtime required.
+The site is automatically deployed to **GitHub Pages** on every push to `main`
+that modifies `website/` (see `.github/workflows/pages.yml`).
+
+URL: `https://loomingplatform.github.io/vnengine/`
+
+To deploy elsewhere, upload the contents of `website/` to any static host
+(Netlify, Vercel, S3, nginx…). No server-side runtime required.
 
 The `assets/` directory contains screenshots from the `demo/` project.
 To update them, copy new images from `demo/images/`.
