@@ -223,7 +223,7 @@ function drawScreen(screen, screenIndex) {
             // Modal screens consume a button ordinal, HUDs consume a node index.
             const target = called && node.action.length ? clickable++ : index
             el = button(screens, node.text, () => act(called ? 'screen' : 'hud', target, String(screenIndex)))
-            el.disabled = !node.action.length || (!!current.Screen && !called)
+            el.disabled = !node.action.length
         } else {
             el = document.createElement(node.kind === 'Image' ? 'img' : 'div')
             if (node.image) el.src = picture(node.image)
@@ -322,7 +322,7 @@ function revealText(dt) {
 
 function render(transition, newLine, restored) {
     const view = JSON.parse(game.view())
-    backdrop.change(picture(view.background), transition)
+    backdrop.change(picture(view.background), transition, !!current.Effect?.PlayTransition)
     drawLighting(view.lighting)
     drawSprites()
     screens.replaceChildren()
@@ -366,7 +366,8 @@ function render(transition, newLine, restored) {
         input.focus()
     }
     if (current === 'Finished') button(options, 'Restart', () => start())
-    save.disabled = !!current.Blocking?.Pause || current === 'Finished'
+    save.disabled = !!current.Blocking?.Pause || !!current.Effect || current === 'Finished'
+    screens.inert = !!current.Effect
 }
 
 function dispatch(event, restored = false) {
@@ -375,6 +376,13 @@ function dispatch(event, restored = false) {
         if (steps >= 4096) throw Error('Too many consecutive effects')
         const scene = event.Effect.Scene
         if (scene?.layer === 'Background') transition = scene.transition
+        const effect = event.Effect.PlayTransition
+        if (effect && !reducedMotion.matches && Object.values(effect)[0]?.duration > 0) {
+            // The VM defers the line/menu until the next step. Keep that step
+            // pending until the transition has actually finished drawing.
+            transition = effect
+            break
+        }
         mixer.effect(event.Effect)
         event = JSON.parse(game.act('next',0,''))
     }
@@ -425,7 +433,7 @@ save.onclick = () => {
 load.onclick = resume
 stage.onclick = () => {
     if (typing) revealText(Infinity)
-    else if (current?.Blocking) act()
+    else if (current?.Blocking && !current.Blocking.Pause) act()
 }
 document.onkeydown = e => {
     if (e.target === document.body && ['Enter',' '].includes(e.key)) {
@@ -438,10 +446,13 @@ let previous
 function frame(now) {
     if (current && !document.hidden) {
         const dt = Math.min(.1,(now - (previous ?? now))/1000)
-        backdrop.tick(dt)
+        const transitioning = backdrop.tick(dt)
         revealText(dt)
         const event = game.tick(dt)
         if (event) dispatch(JSON.parse(event))
+        else if (current.Effect?.PlayTransition && !transitioning) {
+            dispatch(JSON.parse(game.act('next',0,'')))
+        }
         drawSprites()
     }
     previous = now

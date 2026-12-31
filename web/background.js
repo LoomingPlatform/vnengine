@@ -83,13 +83,17 @@ export function background(canvas, config) {
     canvas.height = Math.max(1, Math.round(config.height*scale))
     const ctx = canvas.getContext('2d', {alpha:false})
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    let active, source, revision = 0
+    let active, source, revision = 0, decoding = false
+    let resetWorld
 
-    async function change(url, transition) {
+    async function change(url, transition, standalone = false) {
         if (url === source && !transition) return
         const request = ++revision
+        const revealCurrent = standalone && url === source
+        resetWorld?.()
         source = url
         active = null
+        decoding = !!url
         const next = canvas.cloneNode().getContext('2d', {alpha:false})
         const {width, height} = canvas
         if (url) {
@@ -101,6 +105,7 @@ export function background(canvas, config) {
                 console.warn('Cannot decode background', error)
             }
             if (request !== revision) return
+            decoding = false
             if (image.naturalWidth) {
                 const zoom = Math.max(width/image.naturalWidth, height/image.naturalHeight)
                 const w = image.naturalWidth*zoom, h = image.naturalHeight*zoom
@@ -113,19 +118,43 @@ export function background(canvas, config) {
             return
         }
         const old = canvas.cloneNode().getContext('2d')
-        old.drawImage(canvas, 0, 0)
+        if (!revealCurrent || kind === 'Fade' || kind === 'Pixelate') old.drawImage(canvas, 0, 0)
+        // Standalone fades cover sprites and lighting as well as the backdrop.
+        const world = canvas.parentElement
+        const stage = world?.parentElement
+        const fadeWorld = stage && standalone && kind === 'Fade'
+        const dissolveWorld = stage && revealCurrent && kind === 'Dissolve'
+        if (fadeWorld || dissolveWorld) {
+            stage.style.backgroundColor = fadeWorld
+                ? 'rgb(' + params.color.map(c => c*255).join(',') + ')' : 'black'
+            resetWorld = () => {
+                world.style.removeProperty('opacity')
+                stage.style.removeProperty('background-color')
+                resetWorld = null
+            }
+        }
         const pixels = kind === 'Pixelate' ? canvas.cloneNode().getContext('2d') : null
         let elapsed = 0
         active = dt => {
             elapsed += dt
             if (elapsed >= params.duration || reduced.matches) {
                 ctx.drawImage(next.canvas, 0, 0)
+                resetWorld?.()
                 active = null
+            } else if (fadeWorld || dissolveWorld) {
+                const t = elapsed / params.duration
+                world.style.opacity = fadeWorld ? Math.abs(2*t-1) : t
+                if (dissolveWorld || t >= .5) ctx.drawImage(next.canvas, 0, 0)
             } else {
                 paint(ctx, old.canvas, next.canvas, kind, params, elapsed/params.duration, pixels)
             }
         }
     }
 
-    return { change, tick: dt => active?.(dt) }
+    function tick(dt) {
+        active?.(dt)
+        return decoding || !!active
+    }
+
+    return {change, tick}
 }
