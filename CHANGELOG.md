@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0](https://github.com/LoomingPlatform/vnengine/compare/v0.1.0...v0.2.0) (2026-12-31)
+
+
+### Features
+
+* add project website with GitHub Pages deployment and automated releases ([24dc607](https://github.com/LoomingPlatform/vnengine/commit/24dc607291249a4868e13abe75660fd6cac95aa7))
+* add release-please for automated versioning and GitHub Pages deployment ([2d87f1c](https://github.com/LoomingPlatform/vnengine/commit/2d87f1c3d1f9df21771db124ef1382a485d2f893))
+* add static website for project presentation ([af6e0ee](https://github.com/LoomingPlatform/vnengine/commit/af6e0eedc3002920ba2514715b2780eb3801b8e1))
+
+
+### Bug Fixes
+
+* add include-component-in-tag=false for clean v* tag format ([ac1463e](https://github.com/LoomingPlatform/vnengine/commit/ac1463e2931d415b0c7e5b0a1b568c806f3780f8))
+* switch release-please to simple type for workspace compatibility ([bde224f](https://github.com/LoomingPlatform/vnengine/commit/bde224f4af143531e7bcdce44fbf22aa4538df2b))
+
+## Changelog
+
 All notable changes to vnengine are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
