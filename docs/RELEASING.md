@@ -18,22 +18,29 @@ Releases are automated via custom GitHub Actions workflows using
    - Generates `CHANGELOG.md` entry grouped by commit type
    - Opens a PR labeled `release`
 
-3. **Merge the Release PR** → **`tag-release.yml`** creates a git tag
-   (e.g. `v0.2.0`).
-
-4. **The tag triggers `release.yml`** which builds and uploads:
+3. **Merge the Release PR** → **`release.yml`** (triggered by the PR merge
+   with the `release` label) creates the git tag (e.g. `v0.2.0`), then builds
+   and uploads:
    - Author kits for `windows-x64`, `windows-arm64`, `linux-x64`
    - VS Code extension (`.vsix`)
+
+   Note: the tag is created inside `release.yml` itself because a tag pushed
+   with `GITHUB_TOKEN` does not trigger other workflows (GitHub Actions
+   security limitation).
 
 ## Workflow files
 
 | File | Trigger | Purpose |
 |------|---------|---------|
-| `version-bump.yml` | push to `main` | Detect commits, bump version, create Release PR |
-| `tag-release.yml` | PR merged with `release` label | Create git tag |
-| `release.yml` | tag push `v*` | Build kits + vsix, create GitHub Release |
+| `version-bump.yml` | push to `main` | Detect commits, bump version, create Release PR. Skips release merges, already-tagged versions, and duplicate PRs. |
+| `release.yml` | release PR merged, tag push `v*`, or manual dispatch | Create tag (if needed), build kits + vsix, create GitHub Release |
 | `pages.yml` | push to `main` (website changes) | Deploy site to GitHub Pages |
 | `ci.yml` | push / PR | Tests, lint, license check |
+
+## Re-running a release
+
+If a release build fails, re-run it manually from the Actions tab:
+**Release** → **Run workflow** → enter the tag (e.g. `v0.2.0`).
 
 ## Website deployment
 

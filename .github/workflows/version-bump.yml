@@ -18,16 +18,47 @@ jobs:
 
       - name: Check for version bump
         id: bump
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           #!/usr/bin/env bash
           set -euo pipefail
+
+          # Guard 1: skip if the head commit is a release merge or release commit.
+          # This breaks the loop where merging a release PR re-triggers a bump.
+          HEAD_MSG=$(git log -1 --pretty=%s)
+          echo "Head commit: $HEAD_MSG"
+          if echo "$HEAD_MSG" | grep -qE "^chore: release v[0-9]"; then
+            echo "Head commit is a release commit. Skipping."
+            echo "bump_needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if echo "$HEAD_MSG" | grep -qE "^Merge pull request #[0-9]+ from .*/release/v[0-9]"; then
+            echo "Head commit is a merge of a release PR. Skipping."
+            echo "bump_needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
           # Get current version from workspace Cargo.toml
           CURRENT_VERSION=$(grep -m1 '^version = ' Cargo.toml | sed 's/version = "\(.*\)"/\1/')
           echo "Current version: $CURRENT_VERSION"
 
-          # Get latest tag
-          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          # Guard 2: skip if the current version is already tagged (idempotency).
+          if git rev-parse "v${CURRENT_VERSION}" >/dev/null 2>&1; then
+            echo "Tag v${CURRENT_VERSION} already exists. Skipping."
+            echo "bump_needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Guard 3: skip if a release PR is already open (no duplicates).
+          if gh pr list --state open --label release --json number --jq length | grep -qE '^[1-9]'; then
+            echo "A release PR is already open. Skipping."
+            echo "bump_needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Get latest version tag (ignore non-version tags like per-crate tags)
+          LATEST_TAG=$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || echo "")
           echo "Latest tag: ${LATEST_TAG:-none}"
 
           # Get commits since last tag
