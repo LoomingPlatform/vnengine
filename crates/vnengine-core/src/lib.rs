@@ -9,6 +9,7 @@ pub mod atl;
 pub mod command;
 pub mod config;
 pub mod model;
+pub mod richtext;
 pub mod save;
 pub mod screen;
 pub mod settings;

@@ -5,7 +5,7 @@ A cross-platform visual novel engine written in Rust, inspired by Ren'Py.
 ## Features
 
 - **Custom DSL** (`.vn` files) for writing visual novels with a Ren'Py-like syntax
-- **Cross-platform desktop** rendering via wgpu (Windows, Linux, macOS). Web and mobile are planned targets — see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the roadmap.
+- **Cross-platform desktop** rendering via wgpu (Windows, Linux, macOS) and an experimental WebAssembly player for desktop and mobile browsers.
 - **Text rendering** with glyphon (cosmic-text + wgpu) supporting Unicode and emoji
 - **Audio** engine (BGM, SFX, voice) powered by kira
 - **Save/load** system with multiple slots
@@ -17,6 +17,40 @@ A cross-platform visual novel engine written in Rust, inspired by Ren'Py.
 - **Variables** with a full expression evaluator (arithmetic, comparison, logic)
 - **Gamepad** support via gilrs
 
+## Browser player
+
+From the repository root in PowerShell, with Rust and Python installed, run
+
+```powershell
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+./scripts/build-web.ps1 -Project demo
+python -m http.server 8000 --directory build/player
+```
+
+Open http://localhost:8000/ and tap Start. To publish, serve the contents of
+`build/player` together over HTTP with the `application/wasm` MIME type for
+Wasm. The player downloads the entire deflated `game.vnpkg` at startup.
+Save stores one slot in this browser per origin, page path and project title.
+Continue restores it after a reload.
+
+The HTML player supports rich dialogue and choices, basic screen controls,
+sprites, music, SFX and voice in browser-supported formats. Dialogue appears
+at the project's `text_speed` in characters per second. Tap once to reveal
+the rest of a line and again to advance. Set `text_speed = 0` for instant text.
+Web Audio mixes music layers, fades, queued channels, filters and stereo
+reverb. Voice playback automatically lowers the music. Loading a save
+restarts active tracks and restores the pending queues and channel settings.
+The player omits some native GPU effects.
+
+The browser runs packaged `plugins/*.wasm` and `plugins/*.wat` modules with
+Wasmi. Each module needs its matching TOML manifest. The same host code checks
+`log` and `kv` permissions and applies memory and per-call fuel limits on both
+platforms. Fuel costs can differ between Wasmi and Wasmtime. Check the browser
+console for plugin logs, rejected modules and trapped calls. A load creates
+fresh plugin instances and restores namespaced KV entries from the save.
+Keep progress in KV since plugin memory and globals reset on load.
+
 ## Project Structure
 
 ```
@@ -25,12 +59,13 @@ vnengine/
 │   ├── vnengine-core/     # Shared types, config, save/load, scene model
 │   ├── vnengine-script/   # .vn DSL: lexer, parser, AST, VM, linter
 │   ├── vnengine-runtime/  # Headless game state (no OS access)
+│   ├── vnengine-web/      # Browser bindings for the runtime and package reader
 │   ├── vnengine-render/   # wgpu renderer (sprites, backgrounds, text, UI)
 │   ├── vnengine-audio/    # kira audio engine (BGM/SFX/voice)
 │   ├── vnengine-app/      # Main loop, input, scene management, UI
 │   ├── vnengine-cli/      # `vnengine` command-line runner
 │   ├── vnengine-pack/     # `vnengine-pack` .vnpkg builder/validator
-│   ├── vnengine-plugins/  # sandboxed WASM plugins (wasmtime)
+│   ├── vnengine-plugins/  # sandboxed WASM plugins (Wasmtime / Wasmi)
 │   └── vnengine-lint-wasm/# WASM build of the linter for editors
 ├── editors/vscode/        # VS Code extension (highlighting + diagnostics)
 ├── demo/                  # Example VN — doubles as the kit's template

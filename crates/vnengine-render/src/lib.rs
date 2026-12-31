@@ -1,5 +1,5 @@
 pub mod renderer;
-pub mod richtext;
+pub use vnengine_core::richtext;
 pub mod text;
 pub mod texture;
 

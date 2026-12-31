@@ -21,5 +21,10 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = "0.10"
 toml = "0.8"
-zip = "2"
 walkdir = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+zip = "2"

@@ -11,7 +11,7 @@
 //! - `}}` → literal `}`
 
 /// A segment of text with formatting attributes.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct RichSegment {
     pub text: String,
     pub bold: bool,
@@ -140,6 +140,9 @@ fn apply_tag(state: &mut FormatState, tag: &str) {
 fn parse_color(s: &str) -> Option<[f32; 4]> {
     let s = s.trim();
     if let Some(hex) = s.strip_prefix('#') {
+        if !hex.is_ascii() {
+            return None;
+        }
         match hex.len() {
             6 => {
                 let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
