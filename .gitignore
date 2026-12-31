@@ -11,6 +11,9 @@
 !demo/**/*.ogg
 !demo/**/*.wav
 !demo/**/*.mp3
+# website/ showcase images are tracked
+!website/assets/**/*.png
+!website/assets/**/*.jpg
 temp/
 .vscode/
 /dist
