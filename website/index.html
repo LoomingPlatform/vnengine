@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vnengine — A cross-platform visual novel engine</title>
+<meta name="description" content="vnengine is a cross-platform visual novel engine written in Rust, inspired by Ren'Py. Write your story in a simple DSL, package it, ship it everywhere.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="index.html" class="logo">vn<span>engine</span></a>
+  <button class="nav-toggle" aria-label="Toggle navigation">☰</button>
+  <ul>
+    <li><a href="index.html">Home</a></li>
+    <li><a href="docs.html">Documentation</a></li>
+    <li><a href="tutorials.html">Tutorials</a></li>
+    <li><a href="videos.html">Videos</a></li>
+    <li><a class="github-link" href="https://github.com/LoomingPlatform/vnengine">★ GitHub</a></li>
+  </ul>
+</nav>
+
+<main>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <h1>Write visual novels.<br><span class="accent">Ship them anywhere.</span></h1>
+      <p class="tagline">
+        A cross-platform visual novel engine written in Rust, inspired by Ren'Py.
+        Simple DSL, rich features, no runtime fees.
+      </p>
+      <div class="cta-row">
+        <a href="tutorials.html" class="btn btn-primary">Get Started</a>
+        <a href="docs.html" class="btn btn-secondary">Read the Docs</a>
+        <a href="https://github.com/LoomingPlatform/vnengine" class="btn btn-secondary">View on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Showcase -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">Made with vnengine</h2>
+      <p class="section-subtitle">Screenshots from the bundled demo project — a complete mini visual novel you can use as a template.</p>
+      <div class="showcase">
+        <figure>
+          <img src="assets/bg school.png" alt="School background from the demo project">
+          <figcaption>Backgrounds — <code>scene bg school with dissolve</code></figcaption>
+        </figure>
+        <figure>
+          <img src="assets/bg classroom.png" alt="Classroom background from the demo project">
+          <figcaption>Sprites — <code>show eileen happy at center</code></figcaption>
+        </figure>
+        <figure>
+          <img src="assets/eileen happy.png" alt="Eileen character sprite">
+          <figcaption>Characters — <code>define e = Character("Eileen")</code></figcaption>
+        </figure>
+        <figure>
+          <img src="assets/ren smile.png" alt="Ren character sprite">
+          <figcaption>Dialogue — <code>e "Hello, world!"</code></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="alt">
+    <div class="container">
+      <h2 class="section-title">Everything you need</h2>
+      <p class="section-subtitle">A full-featured engine that stays out of your way.</p>
+      <ul class="feature-list">
+        <li><strong>Custom DSL</strong> — <code>.vn</code> files with a Ren'Py-like syntax</li>
+        <li><strong>Cross-platform</strong> — Windows, Linux, macOS + WebAssembly player</li>
+        <li><strong>Rich text</strong> — Unicode, emoji, typewriter effect</li>
+        <li><strong>Audio engine</strong> — BGM, SFX, voice with mixing and fades</li>
+        <li><strong>Save / Load</strong> — multiple slots, rollback support</li>
+        <li><strong>CG Gallery</strong> — track unlocked images</li>
+        <li><strong>Transitions</strong> — fade, dissolve, slide, zoom, iris, pixelate…</li>
+        <li><strong>Menu choices</strong> — with conditional visibility</li>
+        <li><strong>Variables</strong> — full expression evaluator</li>
+        <li><strong>Screens</strong> — declarative UI language</li>
+        <li><strong>ATL</strong> — animation and transformation language</li>
+        <li><strong>WASM plugins</strong> — sandboxed extensions</li>
+        <li><strong>Gamepad</strong> support</li>
+        <li><strong>VS Code</strong> extension with live diagnostics</li>
+        <li><strong>Hot reload</strong> — edit and see changes instantly</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Quick start -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">Hello, world in 5 lines</h2>
+      <p class="section-subtitle">No boilerplate. Just your story.</p>
+      <pre><code>define e = Character("Eileen", color = "#ff4040")
+
+label start:
+    scene bg school with dissolve
+    show eileen happy at center
+    e "Hello, world!"
+    menu:
+        "Say hi back":
+            e "She smiles."
+        "Stay silent":
+            e "She shrugs."
+    end</code></pre>
+      <div class="cta-row" style="margin-top:1.5rem">
+        <a href="tutorials.html" class="btn btn-primary">Follow the Tutorial</a>
+        <a href="docs.html" class="btn btn-secondary">DSL Reference</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Resources -->
+  <section class="alt">
+    <div class="container">
+      <h2 class="section-title">Resources</h2>
+      <p class="section-subtitle">Everything to go from zero to a shipped game.</p>
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">📖</div>
+          <h3>Documentation</h3>
+          <p>Complete DSL reference, deployment guide, and language specification. Every example is validated by the test suite.</p>
+          <a href="docs.html" class="card-link">Browse docs →</a>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎓</div>
+          <h3>Tutorials</h3>
+          <p>Step-by-step walkthroughs from installing the author kit to packaging and shipping your first visual novel.</p>
+          <a href="tutorials.html" class="card-link">Start learning →</a>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎬</div>
+          <h3>Videos</h3>
+          <p>Video tutorials and walkthroughs covering the engine, the DSL, and best practices for visual novel development.</p>
+          <a href="videos.html" class="card-link">Watch videos →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <p>vnengine — MIT / Apache-2.0 licensed. Built with 🦀 Rust.</p>
+    <div class="footer-links">
+      <a href="https://github.com/LoomingPlatform/vnengine">GitHub</a>
+      <a href="docs.html">Docs</a>
+      <a href="tutorials.html">Tutorials</a>
+    </div>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

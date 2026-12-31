@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorials — vnengine</title>
+<meta name="description" content="Step-by-step vnengine tutorials: from installing the author kit to shipping your first visual novel.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="index.html" class="logo">vn<span>engine</span></a>
+  <button class="nav-toggle" aria-label="Toggle navigation">☰</button>
+  <ul>
+    <li><a href="index.html">Home</a></li>
+    <li><a href="docs.html">Documentation</a></li>
+    <li><a href="tutorials.html">Tutorials</a></li>
+    <li><a href="videos.html">Videos</a></li>
+    <li><a class="github-link" href="https://github.com/LoomingPlatform/vnengine">★ GitHub</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<section>
+  <div class="container">
+    <h1 class="section-title">Tutorials</h1>
+    <p class="section-subtitle">
+      Learn vnengine step by step. No Rust required — the author kit has everything you need.
+      Also available in French: <a href="../docs/TUTORIAL.fr.md">TUTORIAL.fr.md</a>.
+    </p>
+
+    <!-- Tutorial 1: Quickstart -->
+    <h2 class="section-title" style="margin-top:3rem" id="quickstart">From zero to a packaged game</h2>
+    <p class="section-subtitle">Estimated time: ~30 minutes.</p>
+
+    <div class="step">
+      <div class="step-number">1</div>
+      <div class="step-body">
+        <h3>Install the author kit</h3>
+        <p>
+          Download <code>vnengine-kit-&lt;platform&gt;.zip</code> from the
+          <a href="https://github.com/LoomingPlatform/vnengine/releases">releases page</a>
+          (<code>windows-x64</code>, <code>windows-arm64</code>, or <code>linux-x64</code>).
+          Unpack it anywhere — inside you'll find <code>bin/</code> (the engine binaries),
+          <code>template/</code> (a starter project), and <code>docs/</code>.
+        </p>
+        <p>Put <code>bin/</code> on your <code>PATH</code>, or use full paths to the binaries.</p>
+        <p>Optional: install the VS Code extension for syntax highlighting and live diagnostics:</p>
+        <pre><code>code --install-extension vnengine.vsix</code></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-number">2</div>
+      <div class="step-body">
+        <h3>Start from the template</h3>
+        <p>Copy the template so the kit stays pristine:</p>
+        <pre><code>cp -r template my-novel
+cd my-novel</code></pre>
+        <p>In PowerShell: <code>Copy-Item template my-novel -Recurse</code>, then <code>Set-Location my-novel</code>.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-number">3</div>
+      <div class="step-body">
+        <h3>Run it</h3>
+        <pre><code>vnengine --project .</code></pre>
+        <p>
+          <strong>Controls:</strong> Space/Enter/click advance · F5 save · F9 load ·
+          F11 fullscreen · A auto · S skip · F8 debug · F4/Q quit.
+        </p>
+        <p>
+          The engine <strong>hot-reloads</strong> <code>script/main.vn</code> (~2s poll):
+          edit the script, save, watch the change.
+        </p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-number">4</div>
+      <div class="step-body">
+        <h3>Write your first scene</h3>
+        <p>Open <code>script/main.vn</code>. The essentials:</p>
+        <pre><code>define e = Character("Eileen", color = "#ff4040")
+
+label start:
+    scene bg school with dissolve
+    show eileen happy at center
+    e "Hello, world!"
+    menu:
+        "Say hi back":
+            e "She smiles."
+        "Stay silent":
+            e "She shrugs."
+    end</code></pre>
+        <p>
+          Assets are referenced <strong>without extension</strong>:
+          <code>scene bg school</code> loads <code>images/bg school.png</code>;
+          <code>play music "theme"</code> loads <code>audio/theme.ogg</code>.
+        </p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-number">5</div>
+      <div class="step-body">
+        <h3>Validate while you write</h3>
+        <pre><code>vnengine-pack --project . --check-only</code></pre>
+        <p>
+          This parses and lints your script: unknown labels, missing assets,
+          undeclared speakers, unreachable labels. For editors and CI:
+        </p>
+        <pre><code>vnengine-pack --project . --check-only --json</code></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-number">6</div>
+      <div class="step-body">
+        <h3>Package the game</h3>
+        <pre><code>vnengine-pack --project . --output build/my-novel.vnpkg</code></pre>
+        <p>
+          The <code>.vnpkg</code> is a deterministic archive: manifest, compiled script,
+          hashed assets, licenses. It ships to players as a single file.
+        </p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-number">7</div>
+      <div class="step-body">
+        <h3>Ship it</h3>
+        <p>Players run the package with the engine binary for their platform:</p>
+        <pre><code>vnengine --package my-novel.vnpkg</code></pre>
+        <p>Typical release layout:</p>
+        <pre><code>my-novel-windows-x64/
+├── vnengine.exe          (from the kit's bin/)
+└── my-novel.vnpkg</code></pre>
+      </div>
+    </div>
+
+    <!-- Tutorial 2: Browser -->
+    <h2 class="section-title" style="margin-top:3rem" id="browser">Publish to the browser</h2>
+    <p class="section-subtitle">Run your visual novel on the web with the WebAssembly player.</p>
+
+    <div class="step">
+      <div class="step-number">1</div>
+      <div class="step-body">
+        <h3>Install the WASM toolchain</h3>
+        <pre><code>rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked</code></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-number">2</div>
+      <div class="step-body">
+        <h3>Build the web player</h3>
+        <p>From the repository root in PowerShell:</p>
+        <pre><code>./scripts/build-web.ps1 -Project demo</code></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-number">3</div>
+      <div class="step-body">
+        <h3>Serve and play</h3>
+        <pre><code>python -m http.server 8000 --directory build/player</code></pre>
+        <p>Open <a href="http://localhost:8000/">http://localhost:8000/</a> and tap Start.</p>
+        <p>
+          To publish, serve the contents of <code>build/player</code> over HTTP with the
+          <code>application/wasm</code> MIME type for Wasm files.
+        </p>
+      </div>
+    </div>
+
+    <!-- Troubleshooting -->
+    <h2 class="section-title" style="margin-top:3rem" id="troubleshooting">Troubleshooting</h2>
+    <table style="width:100%;border-collapse:collapse;margin-top:1rem;font-size:0.92rem">
+      <tr><th style="text-align:left;padding:0.5rem 0.75rem;border:1px solid var(--border);background:var(--bg-card)">Problem</th><th style="text-align:left;padding:0.5rem 0.75rem;border:1px solid var(--border);background:var(--bg-card)">Fix</th></tr>
+      <tr><td style="padding:0.5rem 0.75rem;border:1px solid var(--border);color:var(--text-dim)"><code>vnengine</code> not found</td><td style="padding:0.5rem 0.75rem;border:1px solid var(--border);color:var(--text-dim)">Add the kit's <code>bin/</code> to <code>PATH</code>, or use the full path.</td></tr>
+      <tr><td style="padding:0.5rem 0.75rem;border:1px solid var(--border);color:var(--text-dim)"><code>warning: missing image asset</code></td><td style="padding:0.5rem 0.75rem;border:1px solid var(--border);color:var(--text-dim)">The name after <code>scene</code>/<code>show</code> must match a file under <code>images/</code> (extension omitted).</td></tr>
+      <tr><td style="padding:0.5rem 0.75rem;border:1px solid var(--border);color:var(--text-dim)">Parse error at line N</td><td style="padding:0.5rem 0.75rem;border:1px solid var(--border);color:var(--text-dim)">Indentation is significant — use spaces, keep blocks consistent.</td></tr>
+      <tr><td style="padding:0.5rem 0.75rem;border:1px solid var(--border);color:var(--text-dim)">Package missing a file</td><td style="padding:0.5rem 0.75rem;border:1px solid var(--border);color:var(--text-dim)">Check <code>vnengine-pack --check-only</code> warnings; assets live under <code>images/</code>, <code>audio/</code>, <code>voice/</code>, <code>translations/</code>, <code>plugins/</code>.</td></tr>
+    </table>
+
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <p>vnengine — MIT / Apache-2.0 licensed. Built with 🦀 Rust.</p>
+    <div class="footer-links">
+      <a href="https://github.com/LoomingPlatform/vnengine">GitHub</a>
+      <a href="docs.html">Docs</a>
+      <a href="tutorials.html">Tutorials</a>
+    </div>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>
