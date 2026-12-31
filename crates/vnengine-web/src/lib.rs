@@ -2,13 +2,65 @@ use serde_json::json;
 use vnengine_core::assets::AssetSource;
 use vnengine_core::model::{light_at, parallax, Layer};
 use vnengine_pack::Package;
+use vnengine_plugins::PluginHost;
 use vnengine_runtime::{Runtime, RuntimeEvent};
 use wasm_bindgen::prelude::*;
+
+#[cfg(target_arch = "wasm32")]
+mod console {
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = console)]
+        fn info(message: &str);
+        #[wasm_bindgen(js_namespace = console)]
+        fn warn(message: &str);
+    }
+
+    struct Logger;
+
+    impl log::Log for Logger {
+        fn enabled(&self, metadata: &log::Metadata) -> bool {
+            metadata.level() <= log::Level::Info
+        }
+
+        fn log(&self, record: &log::Record) {
+            let message = record.args().to_string();
+            if record.level() <= log::Level::Warn {
+                warn(&message);
+            } else {
+                info(&message);
+            }
+        }
+
+        fn flush(&self) {}
+    }
+
+    #[wasm_bindgen(start)]
+    pub fn init() {
+        if log::set_logger(&Logger).is_ok() {
+            log::set_max_level(log::LevelFilter::Info);
+        }
+    }
+}
 
 #[wasm_bindgen]
 pub struct Player {
     package: Package,
     runtime: Runtime,
+    plugins: PluginHost,
+}
+
+impl Player {
+    fn event(&mut self, event: RuntimeEvent) -> String {
+        if let RuntimeEvent::Effect(vnengine_core::Command::PluginCall { plugin, payload }) = &event
+        {
+            self.plugins
+                .send_command(&mut self.runtime.plugin_kv, plugin, payload);
+        }
+        json!(event).to_string()
+    }
 }
 
 #[wasm_bindgen]
@@ -18,7 +70,12 @@ impl Player {
         let package = Package::from_reader(std::io::Cursor::new(bytes))
             .map_err(|error| format!("{error:#}"))?;
         let runtime = Runtime::new(package.script().clone());
-        Ok(Self { package, runtime })
+        let plugins = PluginHost::new().map_err(|e| e.to_string())?;
+        Ok(Self {
+            package,
+            runtime,
+            plugins,
+        })
     }
 
     pub fn config(&self) -> String {
@@ -43,21 +100,38 @@ impl Player {
     pub fn load(&mut self, snapshot: Option<String>, persistent: &str) -> Result<(), String> {
         let (vars, achievements) = serde_json::from_str(persistent).map_err(|e| e.to_string())?;
         let script = self.package.script().clone();
-        self.runtime = match snapshot {
-            Some(data) => Runtime::restore(
-                script,
-                serde_json::from_str(&data).map_err(|e| e.to_string())?,
-            ),
-            None => Runtime::new(script),
+        let saved = snapshot
+            .as_deref()
+            .map(serde_json::from_str)
+            .transpose()
+            .map_err(|e| e.to_string())?;
+        let mut plugins = PluginHost::new().map_err(|e| e.to_string())?;
+        vnengine_plugins::load_source(&mut plugins, &self.package, "plugins");
+        // Initialize fresh guest memory first. Saved KV takes precedence over init defaults.
+        let mut runtime = match saved {
+            Some(snapshot) => {
+                plugins.init_all(&mut Default::default());
+                Runtime::restore(script, snapshot)
+            }
+            None => {
+                let mut runtime = Runtime::new(script);
+                plugins.init_all(&mut runtime.plugin_kv);
+                runtime
+            }
         };
-        self.runtime.set_persistent(vars, achievements);
+        runtime.set_persistent(vars, achievements);
+        self.runtime = runtime;
+        self.plugins = plugins;
         Ok(())
     }
 
     pub fn act(&mut self, action: &str, index: usize, value: &str) -> Result<String, String> {
         let game = &mut self.runtime;
         match action {
-            "menu" => game.resume_menu(index),
+            "menu" => {
+                game.resume_menu(index);
+                self.plugins.notify_choice(&mut game.plugin_kv, index);
+            }
             "input" => game.resume_input(value.to_owned()),
             "confirm" => game.resume_confirm(index != 0),
             "screen" => {
@@ -74,13 +148,14 @@ impl Player {
             "next" => (),
             _ => return Err("unknown action".into()),
         }
-        Ok(json!(game.step()).to_string())
+        let event = game.step();
+        Ok(self.event(event))
     }
 
     pub fn tick(&mut self, seconds: f32) -> Option<String> {
-        self.runtime
-            .update(seconds)
-            .map(|event: RuntimeEvent| json!(event).to_string())
+        self.plugins.tick_all(&mut self.runtime.plugin_kv, seconds);
+        let event = self.runtime.update(seconds)?;
+        Some(self.event(event))
     }
 
     pub fn rich_text(&self, text: &str) -> String {

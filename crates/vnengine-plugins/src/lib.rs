@@ -1,7 +1,7 @@
 //! Sandboxed WebAssembly plugins.
 //!
 //! A plugin is a `.wasm` module plus a `<name>.toml` manifest declaring
-//! the permissions it uses. The host runs plugins through wasmtime with
+//! the permissions it uses. The host uses Wasmtime on desktop and Wasmi on web with
 //! fuel limits (CPU budget per call) and memory limits, and only wires
 //! the host functions the manifest declares.
 //!
@@ -30,11 +30,15 @@
 //! so plugin state restores automatically with the game.
 
 use anyhow::{bail, Context, Result};
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
-use wasmtime::{
+use backend::{
     Caller, Config, Engine, Instance, Linker, Module, Store, StoreLimits, StoreLimitsBuilder,
 };
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+#[cfg(target_arch = "wasm32")]
+use wasmi as backend;
+#[cfg(not(target_arch = "wasm32"))]
+use wasmtime as backend;
 
 /// Shared plugin state, owned by the runtime and passed to calls.
 pub type PluginKv = BTreeMap<String, String>;
@@ -118,8 +122,8 @@ impl Plugin {
     /// Call an exported function if present, with the fuel budget applied.
     fn call<I, O>(&mut self, name: &str, params: I) -> Result<Option<O>>
     where
-        I: wasmtime::WasmParams,
-        O: wasmtime::WasmResults,
+        I: backend::WasmParams,
+        O: backend::WasmResults,
     {
         let Ok(func) = self.instance.get_typed_func::<I, O>(&mut self.store, name) else {
             return Ok(None);
@@ -130,10 +134,14 @@ impl Plugin {
         match func.call(&mut self.store, params) {
             Ok(out) => Ok(Some(out)),
             Err(e) => {
-                if e.downcast_ref::<wasmtime::Trap>()
+                #[cfg(target_arch = "wasm32")]
+                let exhausted = matches!(e.as_trap_code(), Some(wasmi::TrapCode::OutOfFuel));
+                #[cfg(not(target_arch = "wasm32"))]
+                let exhausted = e
+                    .downcast_ref::<wasmtime::Trap>()
                     .map(|t| matches!(t, wasmtime::Trap::OutOfFuel))
-                    .unwrap_or(false)
-                {
+                    .unwrap_or(false);
+                if exhausted {
                     bail!("plugin `{}` ran out of fuel", self.manifest.name);
                 }
                 Err(e.into())
@@ -175,9 +183,12 @@ pub struct PluginHost {
 
 impl PluginHost {
     pub fn new() -> Result<Self> {
-        let mut config = Config::new();
+        let mut config = Config::default();
         config.consume_fuel(true);
+        #[cfg(not(target_arch = "wasm32"))]
         let engine = Engine::new(&config)?;
+        #[cfg(target_arch = "wasm32")]
+        let engine = Engine::new(&config);
         Ok(Self {
             engine,
             plugins: Vec::new(),
@@ -240,8 +251,11 @@ impl PluginHost {
 
         let mut linker: Linker<HostState> = Linker::new(&self.engine);
         link_imports(&mut linker, &manifest).with_context(|| format!("plugin `{name}`"))?;
-        let instance = linker
-            .instantiate(&mut store, &module)
+        #[cfg(target_arch = "wasm32")]
+        let instance = linker.instantiate_and_start(&mut store, &module);
+        #[cfg(not(target_arch = "wasm32"))]
+        let instance = linker.instantiate(&mut store, &module);
+        let instance = instance
             .map_err(anyhow::Error::from)
             .with_context(|| format!("plugin `{name}` failed to instantiate"))?;
         self.plugins.push(Plugin {
@@ -295,7 +309,7 @@ impl PluginHost {
     /// All hooks return `()`, so `O` is fixed.
     fn call_all<I>(&mut self, func: &str, params: I, kv: &mut PluginKv)
     where
-        I: wasmtime::WasmParams + Clone,
+        I: backend::WasmParams + Clone,
     {
         for plugin in &mut self.plugins {
             std::mem::swap(&mut plugin.store.data_mut().kv, kv);
@@ -320,7 +334,7 @@ fn link_imports(linker: &mut Linker<HostState>, manifest: &PluginManifest) -> Re
         linker.func_wrap(
             "env",
             "vn_log",
-            |mut caller: Caller<HostState>, ptr: i32, len: i32| -> wasmtime::Result<()> {
+            |mut caller: Caller<HostState>, ptr: i32, len: i32| -> Result<(), backend::Error> {
                 let bytes = read_mem(&mut caller, ptr, len).map_err(werr)?;
                 let msg = String::from_utf8_lossy(&bytes).into_owned();
                 caller.data_mut().logs.push(msg);
@@ -337,7 +351,7 @@ fn link_imports(linker: &mut Linker<HostState>, manifest: &PluginManifest) -> Re
              klen: i32,
              vptr: i32,
              vlen: i32|
-             -> wasmtime::Result<()> {
+             -> Result<(), backend::Error> {
                 let key = read_mem(&mut caller, kptr, klen).map_err(werr)?;
                 let value = read_mem(&mut caller, vptr, vlen).map_err(werr)?;
                 let key = String::from_utf8_lossy(&key).into_owned();
@@ -358,7 +372,7 @@ fn link_imports(linker: &mut Linker<HostState>, manifest: &PluginManifest) -> Re
              klen: i32,
              dptr: i32,
              dcap: i32|
-             -> wasmtime::Result<i32> {
+             -> Result<i32, backend::Error> {
                 let key = read_mem(&mut caller, kptr, klen).map_err(werr)?;
                 let key = String::from_utf8_lossy(&key).into_owned();
                 let plugin = caller.data().plugin.clone();
@@ -376,9 +390,11 @@ fn link_imports(linker: &mut Linker<HostState>, manifest: &PluginManifest) -> Re
     Ok(())
 }
 
-/// Host closures return `wasmtime::Error` (not `anyhow`), so map the
-/// message over; a host-fn error traps the calling plugin.
-fn werr(e: anyhow::Error) -> wasmtime::Error {
+/// A host function error traps the calling plugin.
+fn werr(e: anyhow::Error) -> backend::Error {
+    #[cfg(target_arch = "wasm32")]
+    return wasmi::Error::new(e.to_string());
+    #[cfg(not(target_arch = "wasm32"))]
     wasmtime::Error::msg(e.to_string())
 }
 
@@ -391,10 +407,15 @@ fn read_mem(caller: &mut Caller<HostState>, ptr: i32, len: i32) -> Result<Vec<u8
     if len < 0 {
         bail!("negative length {len}");
     }
-    let mut buf = vec![0u8; len as usize];
-    mem.read(&caller, ptr as usize, &mut buf)
+    let start = ptr as usize;
+    let end = start
+        .checked_add(len as usize)
         .context("memory read out of bounds")?;
-    Ok(buf)
+    Ok(mem
+        .data(&*caller)
+        .get(start..end)
+        .context("memory read out of bounds")?
+        .to_vec())
 }
 
 fn write_mem(caller: &mut Caller<HostState>, ptr: i32, bytes: &[u8]) -> Result<()> {
@@ -418,7 +439,7 @@ pub fn load_source(
 ) {
     for path in source.list(prefix) {
         // `.wasm` binaries and `.wat` text modules (dev-friendly) both
-        // load — wasmtime's `wat` feature detects text format.
+        // load through the backend's WAT support.
         let ext = path.rsplit('.').next().unwrap_or("");
         if ext != "wasm" && ext != "wat" {
             continue;

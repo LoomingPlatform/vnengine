@@ -10,6 +10,8 @@ crate-type = ["cdylib"]
 [dependencies]
 vnengine-core.workspace = true
 vnengine-runtime.workspace = true
+vnengine-plugins.workspace = true
+log.workspace = true
 vnengine-pack = { path = "../vnengine-pack" }
 serde_json.workspace = true
 wasm-bindgen = "=0.2.130"

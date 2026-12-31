@@ -11,4 +11,9 @@ log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 toml = "0.8"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 wasmtime = "48"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasmi = "2.0.6"
