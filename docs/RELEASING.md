@@ -1,6 +1,6 @@
 # Releasing vnengine
 
-Releases are fully automated via [release-please](https://github.com/googleapis/release-please)
+Releases are fully automated via [release-plz](https://github.com/MarcoIeni/release-plz)
 and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## How it works
@@ -11,12 +11,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
    - `feat!: ...` or `BREAKING CHANGE:` footer → major bump (0.1.0 → 1.0.0)
    - `docs:`, `chore:`, `ci:`, `refactor:`, `perf:` → included in changelog
 
-2. **release-please opens/updates a "Release PR"** that:
-   - Bumps `version` in `Cargo.toml`
+2. **release-plz opens/updates a Release PR** that:
+   - Bumps `version` in all `Cargo.toml` files (workspace-aware)
    - Updates `CHANGELOG.md` with the merged commits
-   - Updates `.release-please-manifest.json`
+   - Updates internal dependency versions
 
-3. **Merge the Release PR** → release-please creates a git tag (e.g. `v0.2.0`)
+3. **Merge the Release PR** → release-plz creates a git tag (e.g. `v0.2.0`)
    and a GitHub Release.
 
 4. **The tag triggers `release.yml`** which builds and uploads:
@@ -39,4 +39,4 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-This directly triggers `release.yml` without going through release-please.
+This directly triggers `release.yml` without going through release-plz.
