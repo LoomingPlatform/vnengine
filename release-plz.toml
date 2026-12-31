@@ -2,3 +2,7 @@
 dependencies_update = true
 pr_labels = ["release"]
 pr_branch_prefix = "release-plz-"
+publish = false
+git_release_enable = true
+git_tag_enable = true
+changelog_update = true
