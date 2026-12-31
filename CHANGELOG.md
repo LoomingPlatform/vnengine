@@ -1,10 +1,15 @@
 # Changelog
 
-## [0.2.0](https://github.com/LoomingPlatform/vnengine/compare/v0.1.0...v0.2.0) (2026-12-31)
+## [0.3.0](https://github.com/LoomingPlatform/vnengine/compare/v0.2.0...v0.3.0) (2026-12-31)
 
 ### Features
 
 - feat: custom version bump and release tagging workflows
+
+### Bug Fixes
+
+- fix: update Cargo.lock in version-bump workflow
+- fix: update Cargo.lock for v0.2.0
 
 
 All notable changes to vnengine are documented in this file.

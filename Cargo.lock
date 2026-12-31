@@ -3970,7 +3970,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vnengine-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ahash",
  "anyhow",
@@ -3995,7 +3995,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-audio"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "kira",
@@ -4005,7 +4005,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -4020,7 +4020,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam",
@@ -4033,7 +4033,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-lint-wasm"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4044,7 +4044,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-pack"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -4060,7 +4060,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-plugins"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "log",
@@ -4074,7 +4074,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-render"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ahash",
  "anyhow",
@@ -4090,7 +4090,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-runtime"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "log",
@@ -4102,7 +4102,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-script"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "log",
  "serde",
@@ -4113,7 +4113,7 @@ dependencies = [
 
 [[package]]
 name = "vnengine-web"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "log",
  "serde_json",

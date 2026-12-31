@@ -15,7 +15,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["vnengine contributors"]
@@ -54,14 +54,14 @@ ahash = "0.8"
 walkdir = "2"
 
 # Internal crates
-vnengine-core = { path = "crates/vnengine-core", version = "0.2.0" }
-vnengine-script = { path = "crates/vnengine-script", version = "0.2.0" }
-vnengine-runtime = { path = "crates/vnengine-runtime", version = "0.2.0" }
-vnengine-render = { path = "crates/vnengine-render", version = "0.2.0" }
-vnengine-audio = { path = "crates/vnengine-audio", version = "0.2.0" }
-vnengine-app = { path = "crates/vnengine-app", version = "0.2.0" }
-vnengine-pack = { path = "crates/vnengine-pack", version = "0.2.0" }
-vnengine-plugins = { path = "crates/vnengine-plugins", version = "0.2.0" }
+vnengine-core = { path = "crates/vnengine-core", version = "0.3.0" }
+vnengine-script = { path = "crates/vnengine-script", version = "0.3.0" }
+vnengine-runtime = { path = "crates/vnengine-runtime", version = "0.3.0" }
+vnengine-render = { path = "crates/vnengine-render", version = "0.3.0" }
+vnengine-audio = { path = "crates/vnengine-audio", version = "0.3.0" }
+vnengine-app = { path = "crates/vnengine-app", version = "0.3.0" }
+vnengine-pack = { path = "crates/vnengine-pack", version = "0.3.0" }
+vnengine-plugins = { path = "crates/vnengine-plugins", version = "0.3.0" }
 
 [profile.release]
 opt-level = 3
